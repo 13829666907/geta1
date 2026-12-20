@@ -82,12 +82,24 @@ on:
 | `PROBE_EDGES` | `1` | 是否对优选入口执行 Cloudflare `/cdn-cgi/trace` 探活过滤（`0` 关闭） |
 | `EDGE_PROBE_TIMEOUT` | `3.5` | 单个优选入口探活超时（秒） |
 | `EDGE_HOSTS` / `HOSTS_ENTRY` | 内置 443+8443 池 | 自定义优选域名池，逗号分隔，可带端口，如 `a.com:443,b.com:8443` |
-| `OPTIMAL_API` | 空 | 可选优选 API；返回每行一个 `IP:端口` 或 IPv6，支持逗号分隔多个 |
+| `OPTIMAL_API` | 内置 CleanIP、Lancelot top50、UOUIN 列表镜像 | 优选节点列表源，返回每行一个 `IP:端口`；支持逗号分隔多个，单个源失败会自动跳过 |
 | `PUBLIC_DIR` | `./public` | 产物目录 |
 | `VPNGATE_API` / `VPNGATE_MIRROR` | 官方 API / 内置镜像 | 主数据源与镜像源，一般不用改 |
 | `VPNGATE_EXTRA_MIRRORS` | 内置活跃镜像列表 | 额外合并拉取的镜像 URL，逗号分隔，置空可关闭额外镜像 |
 | `MERGE_MIRROR` | `1` | 是否把镜像源节点与官方 API 合并去重（`0` 表示仅失败时才回退镜像） |
 | `NODES_URL` | 自动推导 | 仅用于日志展示；默认按 `GITHUB_REPOSITORY` 推导 |
+
+## Cloudflare 优选 API 来源
+
+默认合并以下三个公开列表源，自动解析并去重：
+
+1. CleanIP：`https://cleanip.io/api/cf-best-ip?format=txt&port=8443`
+2. LancelotRar：`https://raw.githubusercontent.com/LancelotRar/best-cf-ips/main/best-cf-ip-scanned-top50.txt`
+3. UOUIN 列表镜像：`https://bestcf.tools12345.com/uouin/all.txt`
+
+每个来源独立请求；某个来源超时、返回非 200 或暂时不可用时会跳过，不会阻止其他来源工作。所有结果会合并去重，并在后续统一执行 Cloudflare 探活。UOUIN 的账号密钥型域名检测文档接口不作为节点列表 API 使用。
+
+如需自定义来源，可通过 `OPTIMAL_API` 环境变量传入逗号分隔的 URL 列表。
 
 ## 产物说明
 
